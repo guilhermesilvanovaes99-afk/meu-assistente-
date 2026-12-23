@@ -1,0 +1,382 @@
+
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#170b29">
+<title>KRONOS — Assistente Pessoal</title>
+
+<style>
+:root {
+  --purple:#b66aff;
+  --light:#e8c9ff;
+  --panel:#211333;
+  --muted:#b6a0cf;
+}
+* {box-sizing:border-box}
+body {
+  margin:0; min-height:100vh;
+  background:radial-gradient(ellipse at 50% 25%,#45166a,#170b29 55%,#080411);
+  font-family:system-ui,sans-serif;
+  color:#f5eaff;
+  display:flex;justify-content:center;
+}
+main {
+  width:min(100%,560px);
+  padding:22px 18px 35px;
+  display:flex;flex-direction:column;gap:18px;
+}
+header {
+  display:flex;justify-content:space-between;
+  align-items:center;border-bottom:1px solid #593477;
+  padding-bottom:14px;
+}
+.brand {font-size:12px;letter-spacing:.2em;color:var(--purple);font-weight:bold}
+.status {font-size:11px;color:#9cf0bd;border:1px solid #28684f;border-radius:99px;padding:6px 10px}
+h1 {text-align:center;font-size:34px;letter-spacing:.25em;margin:8px 0 0;font-weight:600;color:var(--light)}
+.sub {text-align:center;color:var(--muted);font-size:11px;letter-spacing:.15em}
+.core-wrap {display:grid;place-items:center;padding:18px 0}
+.core {
+  width:190px;height:190px;border-radius:50%;
+  display:grid;place-items:center;position:relative;
+  background:radial-gradient(circle,#7135a0 0 28%,#291342 48%,#12091f 70%);
+  border:1px solid #c58aff;
+  box-shadow:0 0 35px #a84de688,inset 0 0 30px #c47bff55;
+}
+.core:before,.core:after {
+  content:"";position:absolute;inset:9px;border-radius:50%;
+  border:2px solid transparent;border-top-color:var(--purple);
+  border-bottom-color:#7740a5;animation:spin 8s linear infinite;
+}
+.core:after {inset:20px;border-width:1px;border-left-color:#e0b5ff;border-right-color:#e0b5ff;animation-direction:reverse}
+.core span {font-size:48px;color:#efd8ff;text-shadow:0 0 20px #c77bff}
+@keyframes spin {to{transform:rotate(360deg)}}
+.listening .core {animation:pulse 1.3s infinite}
+@keyframes pulse {50%{transform:scale(1.06);filter:brightness(1.4)}}
+.panel {background:#211333e8;border:1px solid #593477;border-radius:16px;padding:15px}
+.label {font-size:10px;letter-spacing:.16em;color:var(--purple);margin-bottom:9px}
+#reply {font-size:15px;line-height:1.6;min-height:48px}
+#heard {color:#c1a9d9;font-size:12px;min-height:20px;margin-top:9px}
+.controls {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button {
+  border:1px solid #9254bd;border-radius:13px;
+  background:#291642;color:white;padding:14px 10px;
+  font-size:14px;font-weight:600;
+}
+button.primary {background:linear-gradient(135deg,#873bc0,#54227e);border-color:#d39aff}
+button:disabled {opacity:.45}
+input {
+  min-width:0;flex:1;background:#211332;color:white;
+  border:1px solid #68428a;border-radius:11px;
+  padding:12px;font-size:14px;
+}
+.examples {display:flex;flex-wrap:wrap;gap:7px}
+.chip {font-size:11px;color:#e4caff;border:1px solid #68428a;border-radius:99px;padding:7px 9px}
+.note {font-size:12px;color:#a58dbb;line-height:1.5}
+footer {text-align:center;font-size:10px;color:#80699a;letter-spacing:.12em}
+</style>
+</head>
+
+<body>
+<main id="app">
+
+<header>
+  <div class="brand">SISTEMA KRONOS</div>
+  <div class="status" id="status">● PRONTO</div>
+</header>
+
+<h1>KRONOS</h1>
+<div class="sub">O SENHOR DO TEMPO • VERSÃO 2.0</div>
+
+<div class="core-wrap">
+  <div class="core"><span>✧</span></div>
+</div>
+
+<section class="panel">
+  <div class="label">RESPOSTA DO KRONOS</div>
+  <div id="reply">Sistema inicializado. Estou aguardando sua chamada.</div>
+  <div id="heard">Diga "Ei, Kronos!" para começar.</div>
+</section>
+
+<div class="controls">
+  <button class="primary" id="listen">🎙 ATIVAR KRONOS</button>
+  <button id="stop">■ DESATIVAR</button>
+</div>
+
+<section class="panel">
+  <div class="label">COMANDO POR TEXTO</div>
+  <div style="display:flex;gap:8px">
+    <input id="typed" placeholder="Digite seu comando...">
+    <button class="primary" id="send">Enviar</button>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="label">COMANDOS DE TESTE</div>
+  <div class="examples">
+    <span class="chip">Ei, Kronos!</span>
+    <span class="chip">Que horas são?</span>
+    <span class="chip">Que dia é hoje?</span>
+    <span class="chip">Como você está?</span>
+    <span class="chip">Ajuda</span>
+  </div>
+</section>
+
+<div class="note">
+  A ativação por voz funciona enquanto esta página estiver aberta,
+  com o microfone autorizado e o reconhecimento disponível.
+  O funcionamento em segundo plano será desenvolvido na versão Android.
+</div>
+
+<footer>KRONOS • SISTEMA PESSOAL</footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const app = $("app");
+const reply = $("reply");
+const heard = $("heard");
+const statusEl = $("status");
+
+let recognition = null;
+let active = false;
+let listening = false;
+let speaking = false;
+let awaitingCommand = false;
+let voices = [];
+
+function loadVoices() {
+  if ("speechSynthesis" in window) {
+    voices = speechSynthesis.getVoices();
+  }
+}
+if ("speechSynthesis" in window) {
+  loadVoices();
+  speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+function speak(text) {
+  if (!("speechSynthesis" in window)) return;
+
+  speaking = true;
+  if (recognition && listening) {
+    try { recognition.stop(); } catch(e) {}
+  }
+
+  speechSynthesis.cancel();
+
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = "pt-BR";
+  utter.rate = 0.94;
+  utter.pitch = 0.82;
+  utter.volume = 1;
+
+  const pt = voices.filter(v =>
+    v.lang && v.lang.toLowerCase().startsWith("pt")
+  );
+  if (pt.length) utter.voice = pt[0];
+
+  utter.onend = () => {
+    speaking = false;
+    if (active) {
+      setTimeout(startRecognition, 500);
+    }
+  };
+
+  utter.onerror = () => {
+    speaking = false;
+    if (active) setTimeout(startRecognition, 500);
+  };
+
+  speechSynthesis.speak(utter);
+}
+
+function normalize(text) {
+  return text.toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g,"")
+    .trim();
+}
+
+function answer(text) {
+  const q = normalize(text);
+  let result;
+
+  if (q.includes("hora")) {
+    result = "Agora são " +
+      new Date().toLocaleTimeString("pt-BR",{
+        hour:"2-digit",minute:"2-digit"
+      });
+  }
+  else if (q.includes("dia") || q.includes("data")) {
+    result = "Hoje é " +
+      new Date().toLocaleDateString("pt-BR",{
+        weekday:"long",day:"numeric",
+        month:"long",year:"numeric"
+      });
+  }
+  else if (q.includes("como voce esta") || q.includes("tudo bem")) {
+    result = "Estou funcionando normalmente. Estou à sua disposição.";
+  }
+  else if (q.includes("ajuda") || q.includes("comandos")) {
+    result = "Sou Kronos. Posso informar a hora, a data e responder alguns comandos. Ainda estou em desenvolvimento.";
+  }
+  else if (q.includes("seu nome") || q.includes("quem e voce")) {
+    result = "Meu nome é Kronos. Sou seu assistente pessoal.";
+  }
+  else if (q.includes("obrigado") || q.includes("obrigada")) {
+    result = "Sempre à disposição.";
+  }
+  else if (q.includes("desligar") || q.includes("parar")) {
+    result = "Entendido. Encerrando minha escuta.";
+    reply.textContent = result;
+    speak(result);
+    active = false;
+    awaitingCommand = false;
+    return;
+  }
+  else {
+    result = "Recebi seu comando. Ainda estou aprendendo a responder perguntas abertas. Em breve teremos uma inteligência artificial conectada.";
+  }
+
+  reply.textContent = result;
+  speak(result);
+}
+
+function processSpeech(text) {
+  heard.textContent = "Você disse: " + text;
+
+  const q = normalize(text);
+  const wake = /(?:ei\s+)?kronos/;
+  const match = q.match(wake);
+
+  if (match) {
+    const command = q.replace(wake,"").trim();
+    awaitingCommand = false;
+
+    if (command) {
+      answer(command);
+    } else {
+      reply.textContent = "Estou aqui. Pode falar.";
+      speak("Estou aqui. Pode falar.");
+      awaitingCommand = true;
+    }
+    return;
+  }
+
+  if (awaitingCommand) {
+    awaitingCommand = false;
+    answer(text);
+  }
+}
+
+function startRecognition() {
+  if (!active || !recognition || speaking || listening) return;
+
+  try {
+    recognition.start();
+  } catch(e) {
+    heard.textContent = "Aguarde um instante para iniciar novamente.";
+  }
+}
+
+function stopListening() {
+  active = false;
+  awaitingCommand = false;
+  listening = false;
+
+  if (recognition) {
+    try { recognition.stop(); } catch(e) {}
+  }
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+
+  speaking = false;
+  app.classList.remove("listening");
+  statusEl.textContent = "● DESATIVADO";
+  heard.textContent = "Microfone desativado.";
+}
+
+const SpeechRecognition =
+  window.SpeechRecognition ||
+  window.webkitSpeechRecognition;
+
+if (SpeechRecognition) {
+  recognition = new SpeechRecognition();
+  recognition.lang = "pt-BR";
+  recognition.continuous = true;
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  recognition.onstart = () => {
+    listening = true;
+    app.classList.add("listening");
+    statusEl.textContent = "● ESCUTANDO";
+    heard.textContent = 'Aguardando "Ei, Kronos!"';
+  };
+
+  recognition.onresult = e => {
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) {
+        processSpeech(e.results[i][0].transcript);
+      }
+    }
+  };
+
+  recognition.onerror = e => {
+    heard.textContent = "Problema no reconhecimento: " + e.error;
+
+    if (["not-allowed","service-not-allowed","audio-capture"].includes(e.error)) {
+      active = false;
+      statusEl.textContent = "● MICROFONE BLOQUEADO";
+    }
+  };
+
+  recognition.onend = () => {
+    listening = false;
+    app.classList.remove("listening");
+
+    if (active && !speaking) {
+      setTimeout(startRecognition, 700);
+    }
+  };
+} else {
+  $("listen").disabled = true;
+  heard.textContent = "Reconhecimento de voz não disponível neste navegador.";
+}
+
+$("listen").addEventListener("click", () => {
+  if (!recognition) return;
+
+  if (!navigator.onLine) {
+    heard.textContent = "Verifique sua conexão com a internet.";
+    return;
+  }
+
+  active = true;
+  awaitingCommand = false;
+  statusEl.textContent = "● INICIANDO";
+  heard.textContent = "Preparando reconhecimento de voz...";
+
+  startRecognition();
+});
+
+$("stop").addEventListener("click", stopListening);
+
+function sendTyped() {
+  const value = $("typed").value.trim();
+  if (!value) return;
+
+  $("typed").value = "";
+  reply.textContent = "Comando recebido: " + value;
+  answer(value);
+}
+
+$("send").addEventListener("click",sendTyped);
+
+$("typed").addEventListener("keydown",e => {
+  if (e.key === "Enter") sendTyped();
+});
+</script>
+</body>
+</html>
